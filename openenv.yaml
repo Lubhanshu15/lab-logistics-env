@@ -1,0 +1,10 @@
+name: "lab_dss_agent"
+version: "2.0.0"
+description: "A decision support environment for lab resource conflict resolution."
+tasks:
+  - id: "easy_lookup"
+    difficulty: "easy"
+  - id: "medium_assignment"
+    difficulty: "medium"
+  - id: "hard_conflict_resolution"
+    difficulty: "hard"
