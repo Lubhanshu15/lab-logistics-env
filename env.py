@@ -1,4 +1,3 @@
-import openenv
 from models import LabAction, LabObservation
 
 class LabEnv:
@@ -15,6 +14,7 @@ class LabEnv:
         self.assignments = {}
         self.steps = 0
         self.logs = "System initialized. Conflict detected on BAT-LIPO."
+        self.has_looked_up = False # Tracks partial progress
 
     def reset(self):
         self.__init__()
@@ -29,12 +29,12 @@ class LabEnv:
 
     def step(self, action: LabAction):
         self.steps += 1
-        reward = 0.0
         done = False
 
         if action.command == "check_student_profile":
             if action.target_id in self.students:
                 self.logs = f"Profile for {action.target_id}: {self.students[action.target_id]}"
+                self.has_looked_up = True
             else:
                 self.logs = "Student not found."
 
@@ -48,18 +48,17 @@ class LabEnv:
                 self.logs = f"Assigned {item} to {student}."
             else:
                 self.logs = f"Failed: {item} out of stock."
-                
-        # GRADER LOGIC: Reward partial progress
-        # 0.5 points for giving the priority student the right item
-        if self.assignments.get("S404") == "BAT-LIPO":
-            reward += 0.5
-            
-        # 0.5 points for resolving the conflict by giving the other student an alternative
-        if self.assignments.get("S101") == "BAT-9V":
-            reward += 0.5
 
-        # End episode if both requests are handled or we hit 8 steps
-        if len(self.active_requests) == 0 or self.steps >= 8:
+        # STRICT BOUNDS GRADER LOGIC (Max 0.99 to pass the strict (0, 1) rule)
+        reward = 0.0
+        if self.has_looked_up:
+            reward += 0.15
+        if self.assignments.get("S404") == "BAT-LIPO":
+            reward += 0.40
+        if self.assignments.get("S101") == "BAT-9V":
+            reward += 0.44
+
+        if len(self.active_requests) == 0 or self.steps >= 6:
             done = True
-            
+
         return self.state(), reward, done, {}
